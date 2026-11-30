@@ -1,0 +1,182 @@
+```mermaid
+classDiagram
+    %% ========== 前端节点组件体系 ==========
+    class BaseNodeProps {
+        +data: any
+        +selected: boolean
+        +type: string
+        +label: string
+        +icon: string
+        +inputs: PortDefinition[]
+        +outputs: PortDefinition[]
+        +children: ReactNode
+    }
+
+    class ProcessableNodeInterface {
+        <<interface>>
+        +nodeType: NodeType
+        +getInputs(): PortDefinition[]
+        +getOutputs(): PortDefinition[]
+        +validateConfig(config): boolean
+        +execute(input): Promise~NodeOutput~
+    }
+
+    class NodeRegistry {
+        -nodeTypes: Map~string, NodeTypeDefinition~
+        +registerNodeType(definition): void
+        +getNodeType(type): NodeTypeDefinition
+        +getAllNodeTypes(): NodeTypeDefinition[]
+        +getReactFlowNodeType(type): string
+    }
+
+    class NodeTypeDefinition {
+        +type: string
+        +label: string
+        +icon: string
+        +description: string
+        +category: NodeCategory
+        +configSchema: ConfigSchema
+        +component: React.FC
+        +adapterClass: BaseNodeAdapter
+    }
+
+    class PortDefinition {
+        +id: string
+        +label: string
+        +dataType: DataType
+    }
+
+    class ConfigSchema {
+        +fields: ConfigField[]
+        +validate(values): ValidationResult
+    }
+
+    class ConfigField {
+        +key: string
+        +label: string
+        +type: FieldType
+        +required: boolean
+        +defaultValue: any
+        +options: Option[]
+    }
+
+    BaseNodeProps <|.. TextInputNode : implements
+    BaseNodeProps <|.. AIImageNode : implements
+    BaseNodeProps <|.. ImageInputNode : implements
+    ProcessableNodeInterface <|.. TextInputNode : implements
+    ProcessableNodeInterface <|.. AIImageNode : implements
+    ProcessableNodeInterface <|.. ImageInputNode : implements
+    NodeRegistry "1" *-- "*" NodeTypeDefinition : manages
+    NodeTypeDefinition "1" *-- "1" ConfigSchema : has
+    ConfigSchema "1" *-- "*" ConfigField : contains
+
+    %% ========== 后端节点适配器体系 ==========
+    class BaseNodeAdapter {
+        <<abstract>>
+        +nodeType: string
+        +configSchema: ConfigSchema
+        +validate(input, config): ValidationResult
+        +execute(input, config, context): Promise~NodeOutput~
+        +getMetadata(): NodeMetadata
+    }
+
+    class TextInputAdapter {
+        +nodeType: "TEXT_INPUT"
+        +execute(input, config): Promise~NodeOutput~
+    }
+
+    class AIImageAdapter {
+        +nodeType: "AI_IMAGE"
+        +execute(input, config): Promise~NodeOutput~
+    }
+
+    class ImageInputAdapter {
+        +nodeType: "IMAGE_INPUT"
+        +execute(input, config): Promise~NodeOutput~
+    }
+
+    class FileInputAdapter {
+        +nodeType: "FILE_INPUT"
+        +execute(input, config): Promise~NodeOutput~
+    }
+
+    BaseNodeAdapter <|-- TextInputAdapter : extends
+    BaseNodeAdapter <|-- AIImageAdapter : extends
+    BaseNodeAdapter <|-- ImageInputAdapter : extends
+    BaseNodeAdapter <|-- FileInputAdapter : extends
+
+    %% ========== 数据流类型 ==========
+    class NodeOutput {
+        +status: "SUCCESS" | "ERROR"
+        +data: OutputData
+        +error: ErrorInfo
+        +metadata: ExecutionMetadata
+    }
+
+    class OutputData {
+        +text: string
+        +imageUrls: string[]
+        +files: FileInfo[]
+        +json: Record~string, any~
+        +binary: Buffer
+    }
+
+    class ErrorInfo {
+        +code: string
+        +message: string
+        +details: any
+    }
+
+    class ExecutionMetadata {
+        +nodeId: string
+        +executionTime: number
+        +timestamp: Date
+    }
+
+    NodeOutput "1" *-- "1" OutputData : contains
+    NodeOutput "0..1" *-- "1" ErrorInfo : may contain
+    NodeOutput "1" *-- "1" ExecutionMetadata : has
+
+    %% ========== 枚举类型 ==========
+    class NodeType {
+        <<enum>>
+        TEXT_INPUT
+        TEXT_OUTPUT
+        AI_IMAGE
+        IMAGE_INPUT
+        FILE_INPUT
+        PROMPT_OPTIMIZE
+        SKILL
+    }
+
+    class DataType {
+        <<enum>>
+        TEXT
+        IMAGE
+        FILE
+        JSON
+        BINARY
+        ANY
+    }
+
+    class NodeCategory {
+        <<enum>>
+        INPUT
+        OUTPUT
+        PROCESSING
+        AI
+        LOGIC
+    }
+
+    class FieldType {
+        <<enum>>
+        STRING
+        NUMBER
+        BOOLEAN
+        SELECT
+        MULTI_SELECT
+        TEXTAREA
+        FILE
+        IMAGE
+    }
+```
